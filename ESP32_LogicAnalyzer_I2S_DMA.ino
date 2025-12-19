@@ -1,3 +1,6 @@
+#include "rom/gpio.h"
+#include "soc/gpio_periph.h"
+
 static void IRAM_ATTR i2s_trigger_isr(void) {
   //I2S0.conf.rx_start = 1;
 }
@@ -9,10 +12,10 @@ void start_dma_capture(void) {
   s_state->dma_filtered_count = 0;
   s_state->dma_desc_triggered = 0;
 
-time_debug_indice_dma_p=0;
-time_debug_indice_rle_p=0;
-for(int i=0; i < time_debug_indice_lenght; i++ )
-time_debug_indice_dma[i]=time_debug_indice_rle[i]=0;
+  time_debug_indice_dma_p=0;
+  time_debug_indice_rle_p=0;
+  for (int i=0; i < time_debug_indice_lenght; i++)
+    time_debug_indice_dma[i]=time_debug_indice_rle[i]=0;
 
 
   ESP_ERROR_CHECK(esp_intr_disable(s_state->i2s_intr_handle));
@@ -55,7 +58,7 @@ time_debug_indice_dma[i]=time_debug_indice_rle[i]=0;
   ESP_ERROR_CHECK(esp_intr_enable(s_state->i2s_intr_handle));
 
   //attachInterrupt(0, i2s_trigger_isr, RISING);
-  
+
   //taskENTER_CRITICAL(&myMutex);
   //I2S0.conf.rx_start = 1;
 }
@@ -63,52 +66,52 @@ time_debug_indice_dma[i]=time_debug_indice_rle[i]=0;
 uint16_t buff_process_trigger_1(uint16_t *buff, int size, bool printit=true){
   uint16_t a = 0;
   for(int i=0 ; i < size/2 ; i+=2)
-  a |= buff[i];
+    a |= buff[i];
   if(printit)
     ESP_LOGD(TAG, "Process trigger 1: 0x%X", a);
   return a;
-  }
+}
 
 uint16_t buff_process_trigger_0(uint16_t *buff, int size, bool printit=true){
   uint16_t a = 0xFF;
   for(int i=0 ; i < size/2 ; i+=2)
-  a &= buff[i];
+    a &= buff[i];
   if(printit)
     ESP_LOGD(TAG, "Process trigger 0: 0x%X", a);
   return a;
-  }
+}
 
 static void IRAM_ATTR i2s_isr(void* arg) {
   if(trigger==0){
     //ESP_LOGD(TAG, "DMA INT Number %d Status 0x%x", s_state->dma_desc_cur, I2S0.int_raw.val );
-  
-  /*
-  ESP_LOGD(TAG, "DMA INT take_data? %d", I2S0.int_raw.rx_take_data );
-  ESP_LOGD(TAG, "DMA INT in_dscr_empty? %d", I2S0.int_raw.in_dscr_empty );
-  ESP_LOGD(TAG, "DMA INT in_done? %d", I2S0.int_raw.in_done );
-  ESP_LOGD(TAG, "DMA INT in_suc_eof? %d", I2S0.int_raw.in_suc_eof );
-  ESP_LOGD(TAG, "DMA INT rx_rempty? %d", I2S0.int_raw.rx_rempty );
-  ESP_LOGD( "\r\n" );
-  */
-  
-  //ESP_LOGD(TAG, "Executing DMA ISR on core %d", xPortGetCoreID() );
+
+    /*
+       ESP_LOGD(TAG, "DMA INT take_data? %d", I2S0.int_raw.rx_take_data );
+       ESP_LOGD(TAG, "DMA INT in_dscr_empty? %d", I2S0.int_raw.in_dscr_empty );
+       ESP_LOGD(TAG, "DMA INT in_done? %d", I2S0.int_raw.in_done );
+       ESP_LOGD(TAG, "DMA INT in_suc_eof? %d", I2S0.int_raw.in_suc_eof );
+       ESP_LOGD(TAG, "DMA INT rx_rempty? %d", I2S0.int_raw.rx_rempty );
+       ESP_LOGD( "\r\n" );
+       */
+
+    //ESP_LOGD(TAG, "Executing DMA ISR on core %d", xPortGetCoreID() );
   }
-  
+
   //gpio_set_level(, 1); //Should show a pulse on the logic analyzer when an interrupt occurs
   //gpio_set_level(, 0);
   if(I2S0.int_raw.in_done){ //filled desc
     if(time_debug_indice_dma_p < time_debug_indice_lenght) time_debug_indice_dma[time_debug_indice_dma_p++]=xthal_get_ccount();
-    
+
     //if(channels_to_read==1)
     //  dmabuff_compresser_ch1( (uint8_t*)s_state->dma_buf[ s_state->dma_desc_cur % s_state->dma_desc_count] );
     //else if(channels_to_read==2)
     //  dmabuff_compresser_ch2( (uint8_t*)s_state->dma_buf[ s_state->dma_desc_cur % s_state->dma_desc_count] );
-    
+
     if(time_debug_indice_dma_p < time_debug_indice_lenght) time_debug_indice_rle[time_debug_indice_rle_p++]=xthal_get_ccount();
-      
-            
+
+
     //Serial_Debug_Port.printf("DMA INT Number %d Status 0x%xX\r\n", s_state->dma_desc_cur, I2S0.int_raw.val);
-    
+
     if(trigger && (stop_at_desc==-1)){
       static uint16_t trigger_helper_0;
       static uint16_t trigger_helper_1;
@@ -121,39 +124,39 @@ static void IRAM_ATTR i2s_isr(void* arg) {
         ESP_LOGD(TAG, "DMA Triggered at desc %d (%d)",  s_state->dma_desc_triggered, s_state->dma_desc_triggered%s_state->dma_desc_count );
         if(rleEnabled){
           if( channels_to_read == 1 )
-              fast_rle_block_encode_asm_8bit_ch1( (uint8_t*)s_state->dma_buf[ s_state->dma_desc_cur % s_state->dma_desc_count], s_state->dma_buf_width);
+            fast_rle_block_encode_asm_8bit_ch1( (uint8_t*)s_state->dma_buf[ s_state->dma_desc_cur % s_state->dma_desc_count], s_state->dma_buf_width);
           else if ( channels_to_read == 2 )
-              fast_rle_block_encode_asm_8bit_ch2( (uint8_t*)s_state->dma_buf[ s_state->dma_desc_cur % s_state->dma_desc_count], s_state->dma_buf_width);
+            fast_rle_block_encode_asm_8bit_ch2( (uint8_t*)s_state->dma_buf[ s_state->dma_desc_cur % s_state->dma_desc_count], s_state->dma_buf_width);
           else
-              fast_rle_block_encode_asm_16bit( (uint8_t*)s_state->dma_buf[ s_state->dma_desc_cur % s_state->dma_desc_count], s_state->dma_buf_width);
-          }
+            fast_rle_block_encode_asm_16bit( (uint8_t*)s_state->dma_buf[ s_state->dma_desc_cur % s_state->dma_desc_count], s_state->dma_buf_width);
+        }
         else{
           stop_at_desc= (s_state->dma_desc_cur + (readCount / (s_state->dma_buf_width/2))-1) % s_state->dma_desc_count;
           ESP_LOGD(TAG, "DMA BREAK! Stop at desc %d", stop_at_desc);
-          
+
           s_state->dma_desc_triggered = s_state->dma_desc_cur;
           I2S0.rx_eof_num = readCount/2 ;//- s_state->dma_buf_width/4000; // Total capacity - desc capacity
           I2S0.int_ena.in_suc_eof = 1;
-          }        
+        }
         trigger=0;
         I2S0.int_clr.val = I2S0.int_raw.val;
-        }
       }
+    }
     else if(rleEnabled){
       ESP_LOGD(TAG,"Processing DMA Desc: %d (%d)\r\n", s_state->dma_desc_cur,  s_state->dma_desc_cur % s_state->dma_desc_count);
       //Serial_Debug_Port.printf("Processing DMA Desc: %d (%d)\r\n", s_state->dma_desc_cur,  s_state->dma_desc_cur % s_state->dma_desc_count);
       //Serial_Debug_Port.printf(".");
-        if(rleEnabled){
-          if( channels_to_read == 1 )
-              fast_rle_block_encode_asm_8bit_ch1( (uint8_t*)s_state->dma_buf[ s_state->dma_desc_cur % s_state->dma_desc_count], s_state->dma_buf_width);
-          else if ( channels_to_read == 2 )
-              fast_rle_block_encode_asm_8bit_ch2( (uint8_t*)s_state->dma_buf[ s_state->dma_desc_cur % s_state->dma_desc_count], s_state->dma_buf_width);
-          else
-              fast_rle_block_encode_asm_16bit( (uint8_t*)s_state->dma_buf[ s_state->dma_desc_cur % s_state->dma_desc_count], s_state->dma_buf_width);
-          
-          if(time_debug_indice_rle_p < time_debug_indice_lenght)
-            time_debug_indice_rle[time_debug_indice_rle_p++]=xthal_get_ccount();
-          }
+      if(rleEnabled){
+        if( channels_to_read == 1 )
+          fast_rle_block_encode_asm_8bit_ch1( (uint8_t*)s_state->dma_buf[ s_state->dma_desc_cur % s_state->dma_desc_count], s_state->dma_buf_width);
+        else if ( channels_to_read == 2 )
+          fast_rle_block_encode_asm_8bit_ch2( (uint8_t*)s_state->dma_buf[ s_state->dma_desc_cur % s_state->dma_desc_count], s_state->dma_buf_width);
+        else
+          fast_rle_block_encode_asm_16bit( (uint8_t*)s_state->dma_buf[ s_state->dma_desc_cur % s_state->dma_desc_count], s_state->dma_buf_width);
+
+        if(time_debug_indice_rle_p < time_debug_indice_lenght)
+          time_debug_indice_rle[time_debug_indice_rle_p++]=xthal_get_ccount();
+      }
 
       if( (rle_size - (rle_buff_p - rle_buff )) < 4000) {
         //break;
@@ -163,25 +166,25 @@ static void IRAM_ATTR i2s_isr(void* arg) {
         i2s_conf_reset();
         I2S0.conf.rx_start = 0;
         s_state->dma_done = true;
-        }
+      }
 
       //rle doesn't need to stop at rx eof
       I2S0.int_clr.val = I2S0.int_raw.val;
       s_state->dma_desc_cur++;
       return;
-      }
-    s_state->dma_desc_cur++;
     }
-  
+    s_state->dma_desc_cur++;
+  }
+
   if(trigger==0)  //Not stop while not triggered.
-  if(
-    //I2S0.int_raw.in_dscr_empty ||
-      I2S0.int_raw.in_suc_eof   ||
-      I2S0.int_raw.rx_take_data || //>20 Mhz 
-    //!I2S0.int_raw.rx_rempty || //<=20khz
-    s_state->dma_desc_cur == s_state->dma_desc_count || //triggger
-    0
-    )
+    if(
+        //I2S0.int_raw.in_dscr_empty ||
+        I2S0.int_raw.in_suc_eof   ||
+        I2S0.int_raw.rx_take_data || //>20 Mhz
+                                     //!I2S0.int_raw.rx_rempty || //<=20khz
+        s_state->dma_desc_cur == s_state->dma_desc_count || //triggger
+        0
+      )
     {
       ESP_LOGD(TAG, "DMA INT take_data? %d", I2S0.int_raw.rx_take_data );
       ESP_LOGD(TAG, "DMA INT in_dscr_empty? %d", I2S0.int_raw.in_dscr_empty );
@@ -194,90 +197,90 @@ static void IRAM_ATTR i2s_isr(void* arg) {
       i2s_conf_reset();
       I2S0.conf.rx_start = 0;
       s_state->dma_done = true;
-   }
+    }
   //vTaskDelay(1);
-  I2S0.int_clr.val = I2S0.int_raw.val;   
-  }
+  I2S0.int_clr.val = I2S0.int_raw.val;
+}
 
 static void dma_desc_deinit(){
-    ESP_ERROR_CHECK(esp_intr_disable(s_state->i2s_intr_handle));
-    if (s_state->dma_buf) {
-        for (int i = 0; i < s_state->dma_desc_count; ++i) {
-            free(s_state->dma_buf[i]);
-        }
+  ESP_ERROR_CHECK(esp_intr_disable(s_state->i2s_intr_handle));
+  if (s_state->dma_buf) {
+    for (int i = 0; i < s_state->dma_desc_count; ++i) {
+      free(s_state->dma_buf[i]);
     }
-    free(s_state->dma_buf);
-    free(s_state->dma_desc);
+  }
+  free(s_state->dma_buf);
+  free(s_state->dma_desc);
 }
 
 static esp_err_t dma_desc_init(int raw_byte_size){
-    s_state = (camera_state_t*) malloc (sizeof(camera_state_t));
-    assert(raw_byte_size % 4 == 0);
+  s_state = (camera_state_t*) malloc (sizeof(camera_state_t));
+  assert(raw_byte_size % 4 == 0);
 
-    ESP_LOGD(TAG, "Buffer Total (for DMA): %d bytes", raw_byte_size);
-    size_t dma_desc_count = 1;
-    size_t buf_size = raw_byte_size;
-    /*
-    while (buf_size >= 4096)
-    {
-        buf_size /= 2;
-        dma_desc_count *= 2;
-    }
-    s_state->dma_buf_width = buf_size;
-    s_state->dma_val_per_desc = buf_size/2;
-    s_state->dma_sample_per_desc = buf_size/4;
-    s_state->dma_desc_count = dma_desc_count;
-*/
-    s_state->dma_buf_width = buf_size = 4000;
-    s_state->dma_val_per_desc = 2000;
-    s_state->dma_sample_per_desc = 1000; //4bytes has only 2bytes sample on 16bit mode.
-    s_state->dma_desc_count = dma_desc_count = raw_byte_size/4000;
-    
-    ESP_LOGD(TAG, "DMA buffer size: %d", buf_size);
-    ESP_LOGD(TAG, "DMA buffer count: %d", dma_desc_count);
-    ESP_LOGD(TAG, "DMA buffer total: %d bytes", buf_size * dma_desc_count);
-    
-    s_state->dma_buf = (dma_elem_t**) malloc(sizeof(dma_elem_t*) * dma_desc_count);
-    if (s_state->dma_buf == NULL) {
-        return ESP_ERR_NO_MEM;
-    }
-    s_state->dma_desc = (lldesc_t*) malloc(sizeof(lldesc_t) * dma_desc_count);
-    if (s_state->dma_desc == NULL) {
-        return ESP_ERR_NO_MEM;
-    }
-    size_t dma_sample_count = 0;
-    for (int i = 0; i < dma_desc_count; ++i) {
-        ESP_LOGD(TAG, "Allocating DMA buffer #%d, size=%d", i, buf_size);
-        dma_elem_t* buf = (dma_elem_t*) malloc(buf_size);
-        if (buf == NULL) {
-            ESP_LOGD(TAG, "NO_MEM!");  
-            return ESP_ERR_NO_MEM;
-        }
-        s_state->dma_buf[i] = buf;
-        ESP_LOGV(TAG, "dma_buf[%d]=%p", i, buf);
+  ESP_LOGD(TAG, "Buffer Total (for DMA): %d bytes", raw_byte_size);
+  size_t dma_desc_count = 1;
+  size_t buf_size = raw_byte_size;
+  /*
+     while (buf_size >= 4096)
+     {
+     buf_size /= 2;
+     dma_desc_count *= 2;
+     }
+     s_state->dma_buf_width = buf_size;
+     s_state->dma_val_per_desc = buf_size/2;
+     s_state->dma_sample_per_desc = buf_size/4;
+     s_state->dma_desc_count = dma_desc_count;
+     */
+  s_state->dma_buf_width = buf_size = 4000;
+  s_state->dma_val_per_desc = 2000;
+  s_state->dma_sample_per_desc = 1000; //4bytes has only 2bytes sample on 16bit mode.
+  s_state->dma_desc_count = dma_desc_count = raw_byte_size/4000;
 
-        lldesc_t* pd = &s_state->dma_desc[i];
-        pd->length = buf_size/2;
-        dma_sample_count += buf_size / 2; // indeed /4 because each sample is 4 bytes
-        pd->size = buf_size;
-        pd->owner = 1;
-        pd->sosf = 1;
-        pd->buf = (uint8_t*) buf;
-        pd->offset = 0;
-        pd->empty = 0;
-        pd->eof = 0;
-        pd->qe.stqe_next = &s_state->dma_desc[(i + 1) % dma_desc_count];
-        if( i+1 == dma_desc_count ){
-           pd->eof = 1;
-           pd->qe.stqe_next = 0x0;
-           //pd->eof = 0;
-           //pd->qe.stqe_next = &s_state->dma_desc[0];
-          }
+  ESP_LOGD(TAG, "DMA buffer size: %d", buf_size);
+  ESP_LOGD(TAG, "DMA buffer count: %d", dma_desc_count);
+  ESP_LOGD(TAG, "DMA buffer total: %d bytes", buf_size * dma_desc_count);
+
+  s_state->dma_buf = (dma_elem_t**) malloc(sizeof(dma_elem_t*) * dma_desc_count);
+  if (s_state->dma_buf == NULL) {
+    return ESP_ERR_NO_MEM;
+  }
+  s_state->dma_desc = (lldesc_t*) malloc(sizeof(lldesc_t) * dma_desc_count);
+  if (s_state->dma_desc == NULL) {
+    return ESP_ERR_NO_MEM;
+  }
+  size_t dma_sample_count = 0;
+  for (int i = 0; i < dma_desc_count; ++i) {
+    ESP_LOGD(TAG, "Allocating DMA buffer #%d, size=%d", i, buf_size);
+    dma_elem_t* buf = (dma_elem_t*) malloc(buf_size);
+    if (buf == NULL) {
+      ESP_LOGD(TAG, "NO_MEM!");
+      return ESP_ERR_NO_MEM;
     }
-    s_state->dma_done = false;
-    s_state->dma_sample_count = dma_sample_count;
-    ESP_LOGD(TAG, "DMA dma_sample_count: %d", dma_sample_count);
-    return ESP_OK;
+    s_state->dma_buf[i] = buf;
+    ESP_LOGV(TAG, "dma_buf[%d]=%p", i, buf);
+
+    lldesc_t* pd = &s_state->dma_desc[i];
+    pd->length = buf_size/2;
+    dma_sample_count += buf_size / 2; // indeed /4 because each sample is 4 bytes
+    pd->size = buf_size;
+    pd->owner = 1;
+    pd->sosf = 1;
+    pd->buf = (uint8_t*) buf;
+    pd->offset = 0;
+    pd->empty = 0;
+    pd->eof = 0;
+    pd->qe.stqe_next = &s_state->dma_desc[(i + 1) % dma_desc_count];
+    if( i+1 == dma_desc_count ){
+      pd->eof = 1;
+      pd->qe.stqe_next = 0x0;
+      //pd->eof = 0;
+      //pd->qe.stqe_next = &s_state->dma_desc[0];
+    }
+  }
+  s_state->dma_done = false;
+  s_state->dma_sample_count = dma_sample_count;
+  ESP_LOGD(TAG, "DMA dma_sample_count: %d", dma_sample_count);
+  return ESP_OK;
 }
 
 static void gpio_setup_in(int gpio, int sig, int inv) {
@@ -307,7 +310,7 @@ void i2s_conf_reset(){
   I2S0.conf.tx_fifo_reset = 1;
   I2S0.conf.tx_fifo_reset = 0;
   while (I2S0.state.rx_fifo_reset_back) {}
-  }
+}
 
 void i2s_parallel_setup(const i2s_parallel_config_t *cfg) {
 
@@ -339,7 +342,7 @@ void i2s_parallel_setup(const i2s_parallel_config_t *cfg) {
   gpio_setup_in(cfg->gpio_bus[15], sig_data_base + 15, false); // VS
 
   gpio_setup_in(cfg->gpio_clk_in, sig_clk, false);
-//gpio_matrix_in(0x38,    I2S0I_WS_IN_IDX, false);
+  //gpio_matrix_in(0x38,    I2S0I_WS_IN_IDX, false);
 
   gpio_matrix_in(0x38,    I2S0I_V_SYNC_IDX, false);
   gpio_matrix_in(0x38,    I2S0I_H_SYNC_IDX, false);
@@ -347,14 +350,14 @@ void i2s_parallel_setup(const i2s_parallel_config_t *cfg) {
 
   // Enable and configure I2S peripheral
   periph_module_enable(PERIPH_I2S0_MODULE);
-  
-  
-  
+
+
+
   //Initialize I2S dev
   // Toggle some reset bits in LC_CONF register
   // Toggle some reset bits in CONF register
   i2s_conf_reset();
-    
+
   I2S0.conf.rx_slave_mod = 1;  // Enable slave mode (sampling clock is external)
   I2S0.conf2.val = 0;          // Enable LCD mode
   I2S0.conf2.lcd_en = 1;       // Enable parallel mode
@@ -364,27 +367,27 @@ void i2s_parallel_setup(const i2s_parallel_config_t *cfg) {
   I2S0.clkm_conf.val = 0;       // Configure clock divider
 
   I2S0.clkm_conf.clka_en = 0;   // select PLL_D2_CLK. Digital Multiplexer that select between APLL_CLK or PLL_D2_CLK.
-  //I2S0.clkm_conf.clk_en = 1;
-  
+                                //I2S0.clkm_conf.clk_en = 1;
+
   I2S0.clkm_conf.clkm_div_a = 1;
   I2S0.clkm_conf.clkm_div_b = 0;
   I2S0.clkm_conf.clkm_div_num = 4;
-  
+
   /*
-  I2S0.clkm_conf.clkm_div_a = 3;//  24Mhz
-  I2S0.clkm_conf.clkm_div_b = 1;
-  I2S0.clkm_conf.clkm_div_num = 3;
-  */
-  
+     I2S0.clkm_conf.clkm_div_a = 3;//  24Mhz
+     I2S0.clkm_conf.clkm_div_b = 1;
+     I2S0.clkm_conf.clkm_div_num = 3;
+     */
+
   I2S0.fifo_conf.dscr_en = 1;   // FIFO will sink data to DMA
-  
+
   // FIFO configuration
   //I2S0.fifo_conf.rx_fifo_mod = s_state->sampling_mode;
   I2S0.fifo_conf.rx_fifo_mod = 1; // SM_0A0B_0C0D = 1,
   I2S0.fifo_conf.rx_fifo_mod_force_en = 1;
   //dev->conf_chan.val = 0;
   I2S0.conf_chan.rx_chan_mod = 1;
-  
+
   // Clear flags which are used in I2S serial mode
   I2S0.sample_rate_conf.rx_bits_mod = 0;
   I2S0.conf.rx_right_first = 1;
@@ -392,10 +395,10 @@ void i2s_parallel_setup(const i2s_parallel_config_t *cfg) {
   I2S0.conf.rx_msb_shift = 0;
   I2S0.conf.rx_mono = 1;
   I2S0.conf.rx_short_sync = 1;
-//  I2S0.conf.rx_mono = 0;
-//  I2S0.conf.rx_short_sync = 0;
+  //  I2S0.conf.rx_mono = 0;
+  //  I2S0.conf.rx_short_sync = 0;
   I2S0.timing.val = 0;
-//  I2S0.timing.rx_dsync_sw = 1;
+  //  I2S0.timing.rx_dsync_sw = 1;
 
   I2S0.sample_rate_conf.val = 0;
   // Clear flags which are used in I2S serial mode
@@ -404,7 +407,7 @@ void i2s_parallel_setup(const i2s_parallel_config_t *cfg) {
   I2S0.sample_rate_conf.rx_bits_mod = cfg->bits;
   //dev->sample_rate_conf.rx_bck_div_num = 16; //ToDo: Unsure about what this does...
   I2S0.sample_rate_conf.rx_bck_div_num = 1;  // datasheet says this must be 2 or greater (but 1 seems to work)
-  
+
   // this combination is 20MHz
   //dev->sample_rate_conf.tx_bck_div_num=1;
   //dev->clkm_conf.clkm_div_num=3; // datasheet says this must be 2 or greater (but lower values seem to work)
@@ -412,7 +415,7 @@ void i2s_parallel_setup(const i2s_parallel_config_t *cfg) {
   //Allocate DMA descriptors
   i2s_state[0] = (i2s_parallel_state_t*)malloc(sizeof(i2s_parallel_state_t));
   i2s_parallel_state_t *st = i2s_state[0];
-  
+
   s_state->dma_done = false;
   s_state->dma_desc_cur = 0;
   s_state->dma_received_count = 0;
@@ -431,22 +434,25 @@ void i2s_parallel_setup(const i2s_parallel_config_t *cfg) {
 
   //Setup I2S DMA Interrupt
   esp_err_t err = esp_intr_alloc( ETS_I2S0_INTR_SOURCE,
-                    ESP_INTR_FLAG_INTRDISABLED | ESP_INTR_FLAG_LEVEL1 | ESP_INTR_FLAG_IRAM,
-                    &i2s_isr,  NULL, &s_state->i2s_intr_handle );
-  
+      ESP_INTR_FLAG_INTRDISABLED | ESP_INTR_FLAG_LEVEL1 | ESP_INTR_FLAG_IRAM,
+      &i2s_isr,  NULL, &s_state->i2s_intr_handle );
+
   //Enable the Interrupt
   //ESP_ERROR_CHECK(esp_intr_enable(s_state->i2s_intr_handle));
-  
-//  I2S0.conf.rx_start = 1;
+
+  //  I2S0.conf.rx_start = 1;
 }
 
 #include "driver/ledc.h"
 #include "driver/periph_ctrl.h"
 
-static void enable_out_clock( uint32_t freq_in_hz ) {
-    ledcSetup(0, freq_in_hz, 1);
-    //ledcAttachPin(cfg.gpio_clk_in, 0); //Not work anymore!
-    ledcAttachPin(cfg.gpio_clk_out, 0); 
-    ledcWrite( 0, 1);
-    delay(10);
+static void enable_out_clock(uint32_t freq_in_hz) {
+  /* For arduino-esp32 v2.x
+     ledcSetup(0, freq_in_hz, 1);
+     ledcAttachPin(cfg.gpio_clk_in, 0); //Not work anymore!
+     ledcWrite(0, 1);
+     */
+  ledcAttach(cfg.gpio_clk_out, freq_in_hz, 8);
+  ledcWrite(cfg.gpio_clk_out, 128);
+  delay(10);
 }
